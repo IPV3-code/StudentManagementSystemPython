@@ -85,7 +85,7 @@ class StudentRepository:
         return sorted(students, key=lambda student: student["id"])
 
     def create(self, student_data: StudentRequest):
-        # Get existing students to determine the next ID
+
         students = self.get_all(limit=10000, offset=0)
 
         next_id = max(
@@ -93,11 +93,9 @@ class StudentRepository:
             default=0
         ) + 1
 
-        # Convert the Pydantic request into a dictionary
         student = student_data.model_dump()
         student["id"] = next_id
 
-        # Store the JSON document at a known URI
         uri = f"/students/{next_id}.json"
 
         response = self.client.put(
@@ -113,13 +111,11 @@ class StudentRepository:
     def update(self, student_id: int, student_data: StudentRequest):
         uri = f"/students/{student_id}.json"
 
-        # Check whether the student exists
         existing_student = self.get_by_id(student_id)
 
         if existing_student is None:
             return None
 
-        # Prepare the complete updated document
         updated_student = student_data.model_dump()
         updated_student["id"] = student_id
 
@@ -134,18 +130,16 @@ class StudentRepository:
         return updated_student
 
     def patch(self, student_id: int, update_data: dict):
-        # Retrieve the existing student
+
         student = self.get_by_id(student_id)
 
         if student is None:
             return None
 
-        # Apply only the fields supplied in the PATCH request
         student.update(update_data)
 
         uri = f"/students/{student_id}.json"
 
-        # Save the updated document
         response = self.client.put(
             "/v1/documents",
             params={"uri": uri},
@@ -157,7 +151,7 @@ class StudentRepository:
         return student
 
     def delete(self, student_id: int):
-        # Check whether the student exists
+
         student = self.get_by_id(student_id)
 
         if student is None:
