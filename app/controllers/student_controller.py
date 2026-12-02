@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status, Path, Query
 from httpx import Client
 from app.database import get_marklogic_client
+from app.dependencies import get_notification_factory
 
 from app.services.student_service import StudentService
 from app.schemas.student import (
@@ -10,19 +11,20 @@ from app.schemas.student import (
     ErrorResponse,
     StudentDeleteResponse
 )
-from app.notifications.notiication_service import EmailNotificationService
+from app.notifications.notification_factory import NotificationFactory
 
 router = APIRouter(prefix="/students", tags=["students"])
 
 
 def get_student_service(
-    client: Client = Depends(get_marklogic_client)
+    client: Client = Depends(get_marklogic_client),
+    notification_factory: NotificationFactory = Depends(
+        get_notification_factory)
 ):
-    notification_service = EmailNotificationService()
 
     return StudentService(
         client,
-        notification_service
+        notification_factory.create_notification()
     )
 
 
