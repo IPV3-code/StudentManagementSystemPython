@@ -1,9 +1,8 @@
 
-from httpx import Client
 from fastapi import HTTPException, status
 
 from app.notifications.notiication_service import NotificationService
-from app.repositories.student_repository import StudentRepository
+from app.repositories.marklogic_student_repository import StudentRepository
 from app.schemas.student import (
     StudentRequest,
     StudentPatchRequest,
@@ -15,10 +14,10 @@ class StudentService:
 
     def __init__(
         self,
-        client: Client,
+        repository: StudentRepository,
         notification_service: NotificationService
     ):
-        self.repository = StudentRepository(client)
+        self.repository = repository
         self.notification_service = notification_service
 
     def get_all_students(
