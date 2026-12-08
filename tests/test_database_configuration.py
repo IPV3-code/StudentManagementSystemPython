@@ -1,7 +1,6 @@
 import app.dependencies
 from importlib import reload
 import pytest
-from dotenv import load_dotenv
 import dotenv
 
 
@@ -11,7 +10,7 @@ def test_marklogic_configuration(monkeypatch):
             m.setenv("DATABASE_TYPE", "marklogic")
             reload(app.dependencies)
             assert app.dependencies.DATABASE_TYPE == "marklogic"
-            assert app.dependencies.get_student_repository is app.dependencies.get_student_marklogic_repository
+            assert app.dependencies.get_database_factory is app.dependencies.get_marklogic_database_factory
     finally:
         reload(app.dependencies)
 
@@ -22,7 +21,7 @@ def test_mysql_configuration(monkeypatch):
             m.setenv("DATABASE_TYPE", "mysql")
             reload(app.dependencies)
             assert app.dependencies.DATABASE_TYPE == "mysql"
-            assert app.dependencies.get_student_repository is app.dependencies.get_student_mysql_repository
+            assert app.dependencies.get_database_factory is app.dependencies.get_mysql_database_factory
     finally:
         reload(app.dependencies)
 

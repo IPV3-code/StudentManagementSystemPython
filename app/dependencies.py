@@ -1,7 +1,6 @@
 from app.notifications.notification_factory import EmailNotificationFactory, NotificationFactory
 from app.repositories.student_repository import StudentRepository
-from app.repositories.marklogic_student_repository import MarkLogicStudentRepository
-from app.repositories.mysql_student_repository import MysqlStudentRepository
+from app.factory.database_factory import MysqlDatabaseFactory, MarkLogicDatabaseFactory, DatabaseFactory
 from app.database import get_marklogic_client, get_mysql_session
 from fastapi import Depends
 from httpx import Client
@@ -19,17 +18,21 @@ def get_notification_factory() -> NotificationFactory:
     return EmailNotificationFactory()
 
 
-def get_student_marklogic_repository(client: Client = Depends(get_marklogic_client)) -> StudentRepository:
-    return MarkLogicStudentRepository(client)
+def get_marklogic_database_factory(client: Client = Depends(get_marklogic_client)) -> DatabaseFactory:
+    return MarkLogicDatabaseFactory(client)
 
 
-def get_student_mysql_repository(session: Session = Depends(get_mysql_session)) -> StudentRepository:
-    return MysqlStudentRepository(session)
+def get_mysql_database_factory(session: Session = Depends(get_mysql_session)) -> DatabaseFactory:
+    return MysqlDatabaseFactory(session)
 
 
 if DATABASE_TYPE == "mysql":
-    get_student_repository = get_student_mysql_repository
+    get_database_factory = get_mysql_database_factory
 elif DATABASE_TYPE == "marklogic":
-    get_student_repository = get_student_marklogic_repository
+    get_database_factory = get_marklogic_database_factory
 else:
     raise RuntimeError(f"Invalid Database Type : {DATABASE_TYPE}")
+
+
+def get_student_repository(database_factory: DatabaseFactory = Depends(get_database_factory)) -> StudentRepository:
+    return database_factory.create_student_repository()
