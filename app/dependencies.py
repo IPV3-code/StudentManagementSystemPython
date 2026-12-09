@@ -5,7 +5,7 @@ from app.database import get_marklogic_client, get_mysql_session
 from fastapi import Depends
 from httpx import Client
 from sqlalchemy.orm import Session
-
+from app.decorators.logging_student_repository import LoggingStudentRepository
 import os
 from dotenv import load_dotenv
 
@@ -35,4 +35,5 @@ else:
 
 
 def get_student_repository(database_factory: DatabaseFactory = Depends(get_database_factory)) -> StudentRepository:
-    return database_factory.create_student_repository()
+    repository = database_factory.create_student_repository()
+    return LoggingStudentRepository(repository)
