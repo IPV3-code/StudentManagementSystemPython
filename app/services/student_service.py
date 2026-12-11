@@ -1,13 +1,14 @@
-
 from fastapi import HTTPException, status
 
 from app.notifications.notiication_service import NotificationService
-from app.repositories.marklogic_student_repository import StudentRepository
+from app.repositories.student_repository import StudentRepository
 from app.schemas.student import (
     StudentRequest,
     StudentPatchRequest,
     StudentResponse
 )
+from app.events.student_event_publisher import StudentEventPublisher
+from app.events.student_events import StudentCreatedEvent
 
 
 class StudentService:
@@ -15,10 +16,10 @@ class StudentService:
     def __init__(
         self,
         repository: StudentRepository,
-        notification_service: NotificationService
+        event_publisher: StudentEventPublisher
     ):
         self.repository = repository
-        self.notification_service = notification_service
+        self.event_publisher = event_publisher
 
     def get_all_students(
         self,
@@ -56,10 +57,9 @@ class StudentService:
             )
 
         student = self.repository.create(student_data)
+        event = StudentCreatedEvent(student['name'])
 
-        self.notification_service.send_notification(
-            f"New student created: {student['name']}"
-        )
+        self.event_publisher.publish(event)
 
         return StudentResponse.model_validate(student)
 

@@ -7,6 +7,9 @@ from app.services.student_service import StudentService
 from app.notifications.notiication_service import EmailNotificationService
 from app.schemas.student import StudentRequest, StudentPatchRequest
 
+from app.events.student_event_publisher import StudentEventPublisher
+from app.events.student_events import StudentCreatedEvent
+
 
 @pytest.fixture
 def mock_client():
@@ -14,13 +17,13 @@ def mock_client():
 
 
 @pytest.fixture
-def notification():
-    return EmailNotificationService()
+def mock_event_publisher():
+    return MagicMock(spec=StudentEventPublisher)
 
 
 @pytest.fixture
-def service(mock_client, notification):
-    return StudentService(mock_client, notification)
+def service(mock_client, mock_event_publisher):
+    return StudentService(mock_client, mock_event_publisher)
 
 
 @pytest.fixture
@@ -101,6 +104,8 @@ def test_create_student(service, sample_student):
         course="MCA"
     )
 
+    student_event = StudentCreatedEvent(sample_student['name'])
+
     service.repository.get_by_email = MagicMock(
         return_value=None
     )
@@ -119,6 +124,7 @@ def test_create_student(service, sample_student):
     )
 
     service.repository.create.assert_called_once_with(request)
+    service.event_publisher.publish.assert_called_once_with(student_event)
 
 
 def test_create_student_duplicate_email(service, sample_student):
@@ -141,6 +147,7 @@ def test_create_student_duplicate_email(service, sample_student):
     assert exception.value.status_code == 409
 
     service.repository.create.assert_not_called()
+    service.event_publisher.publish.assert_not_called()
 
 
 def test_update_student(service, sample_student):

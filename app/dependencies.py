@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.decorators.logging_student_repository import LoggingStudentRepository
 import os
 from dotenv import load_dotenv
+from app.events.student_event_publisher import StudentEventPublisher
+from app.observer.notification_observer import NotificationObserver
 
 load_dotenv()
 
@@ -37,3 +39,12 @@ else:
 def get_student_repository(database_factory: DatabaseFactory = Depends(get_database_factory)) -> StudentRepository:
     repository = database_factory.create_student_repository()
     return LoggingStudentRepository(repository)
+
+
+def get_student_event_publisher(notification_factory: NotificationFactory = Depends(get_notification_factory)) -> StudentEventPublisher:
+    notification_service = notification_factory.create_notification()
+    notification_observer = NotificationObserver(notification_service)
+    event_publisher = StudentEventPublisher()
+    event_publisher.subscribe(notification_observer)
+
+    return event_publisher

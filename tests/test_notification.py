@@ -4,25 +4,24 @@ from app.controllers.student_controller import get_student_service
 from app.services.student_service import StudentService
 from app.notifications.notiication_service import EmailNotificationService, SMSNotificationService
 from app.repositories.student_repository import StudentRepository
+from app.events.student_event_publisher import StudentEventPublisher
 
 
-def test_get_student_service_email():
+def test_get_student_service():
     student_repository = MagicMock(spec=StudentRepository)
-    notification_factory = EmailNotificationFactory()
+    event_publisher = MagicMock(spec=StudentEventPublisher)
     student_service = get_student_service(
-        student_repository, notification_factory)
+        student_repository, event_publisher)
     assert isinstance(student_service, StudentService)
-    assert isinstance(student_service.notification_service,
-                      EmailNotificationService)
+    assert event_publisher is student_service.event_publisher
     assert student_service.repository is student_repository
 
 
 def test_get_student_service_sms():
     student_repository = MagicMock(spec=StudentRepository)
-    notification_factory = SMSNotificationFactory()
+    event_publisher = MagicMock(spec=StudentEventPublisher)
     student_service = get_student_service(
-        student_repository, notification_factory)
+        student_repository, event_publisher)
     assert isinstance(student_service, StudentService)
-    assert isinstance(student_service.notification_service,
-                      SMSNotificationService)
+    assert event_publisher is student_service.event_publisher
     assert student_service.repository is student_repository
