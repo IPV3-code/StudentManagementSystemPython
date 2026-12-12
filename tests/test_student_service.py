@@ -9,6 +9,7 @@ from app.schemas.student import StudentRequest, StudentPatchRequest
 
 from app.events.student_event_publisher import StudentEventPublisher
 from app.events.student_events import StudentCreatedEvent
+from app.handlers.student_validation_handler import StudentValidationHandler
 
 
 @pytest.fixture
@@ -22,8 +23,13 @@ def mock_event_publisher():
 
 
 @pytest.fixture
-def service(mock_client, mock_event_publisher):
-    return StudentService(mock_client, mock_event_publisher)
+def mock_validation_handler():
+    return MagicMock(spec=StudentValidationHandler)
+
+
+@pytest.fixture
+def service(mock_client, mock_event_publisher, mock_validation_handler):
+    return StudentService(mock_client, mock_event_publisher, mock_validation_handler)
 
 
 @pytest.fixture
@@ -106,10 +112,6 @@ def test_create_student(service, sample_student):
 
     student_event = StudentCreatedEvent(sample_student['name'])
 
-    service.repository.get_by_email = MagicMock(
-        return_value=None
-    )
-
     service.repository.create = MagicMock(
         return_value=sample_student
     )
@@ -119,9 +121,8 @@ def test_create_student(service, sample_student):
     assert result.id == 1
     assert result.name == "Rahul"
 
-    service.repository.get_by_email.assert_called_once_with(
-        "rahul@example.com"
-    )
+    service.validation_handler.handle.assert_called_once_with(
+        request)
 
     service.repository.create.assert_called_once_with(request)
     service.event_publisher.publish.assert_called_once_with(student_event)
@@ -135,8 +136,9 @@ def test_create_student_duplicate_email(service, sample_student):
         course="MCA"
     )
 
-    service.repository.get_by_email = MagicMock(
-        return_value=sample_student
+    service.validation_handler.handle.side_effect = HTTPException(
+        status_code=409,
+        detail="Student with this email id already exists."
     )
 
     service.repository.create = MagicMock()

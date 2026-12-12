@@ -9,6 +9,7 @@ from app.schemas.student import (
 )
 from app.events.student_event_publisher import StudentEventPublisher
 from app.events.student_events import StudentCreatedEvent
+from app.handlers.student_validation_handler import StudentValidationHandler
 
 
 class StudentService:
@@ -16,10 +17,12 @@ class StudentService:
     def __init__(
         self,
         repository: StudentRepository,
-        event_publisher: StudentEventPublisher
+        event_publisher: StudentEventPublisher,
+        validation_handler: StudentValidationHandler
     ):
         self.repository = repository
         self.event_publisher = event_publisher
+        self.validation_handler = validation_handler
 
     def get_all_students(
         self,
@@ -46,15 +49,7 @@ class StudentService:
         return StudentResponse.model_validate(student)
 
     def create_student(self, student_data: StudentRequest):
-        existing_student = self.repository.get_by_email(
-            student_data.email
-        )
-
-        if existing_student:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Student with this email id already exists."
-            )
+        self.validation_handler.handle(student_data)
 
         student = self.repository.create(student_data)
         event = StudentCreatedEvent(student['name'])

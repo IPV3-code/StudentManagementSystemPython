@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status, Path, Query
 from httpx import Client
 from app.database import get_marklogic_client
-from app.dependencies import get_notification_factory, get_student_repository, get_student_event_publisher
+from app.dependencies import get_notification_factory, get_student_repository, get_student_event_publisher, get_student_validation_handler
 
 from app.services.student_service import StudentService
 from app.schemas.student import (
@@ -13,6 +13,7 @@ from app.schemas.student import (
 )
 from app.events.student_event_publisher import StudentEventPublisher
 from app.repositories.student_repository import StudentRepository
+from app.handlers.student_validation_handler import StudentValidationHandler
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -20,12 +21,15 @@ router = APIRouter(prefix="/students", tags=["students"])
 def get_student_service(
     student_repository: StudentRepository = Depends(get_student_repository),
     event_publisher: StudentEventPublisher = Depends(
-        get_student_event_publisher)
+        get_student_event_publisher),
+    validation_handler: StudentValidationHandler = Depends(
+        get_student_validation_handler)
 ):
 
     return StudentService(
         student_repository,
-        event_publisher
+        event_publisher,
+        validation_handler
     )
 
 

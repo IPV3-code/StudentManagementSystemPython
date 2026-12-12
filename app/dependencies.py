@@ -10,6 +10,9 @@ import os
 from dotenv import load_dotenv
 from app.events.student_event_publisher import StudentEventPublisher
 from app.observer.notification_observer import NotificationObserver
+from app.handlers.duplicate_email_handler import DuplicateEmailHandler
+from app.handlers.course_age_eligibility_handler import CourseAgeEligibilityHandler
+from app.handlers.student_validation_handler import StudentValidationHandler
 
 load_dotenv()
 
@@ -48,3 +51,12 @@ def get_student_event_publisher(notification_factory: NotificationFactory = Depe
     event_publisher.subscribe(notification_observer)
 
     return event_publisher
+
+
+def get_student_validation_handler(repository: StudentRepository = Depends(get_student_repository)) -> StudentValidationHandler:
+    email_handler = DuplicateEmailHandler(repository)
+    age_eligibility_handler = CourseAgeEligibilityHandler()
+
+    email_handler.set_next(age_eligibility_handler)
+
+    return email_handler
